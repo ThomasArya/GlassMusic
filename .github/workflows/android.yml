@@ -1,0 +1,135 @@
+name: Android Release APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-prod-release:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+
+    - uses: gradle/actions/setup-gradle@v4
+
+    - name: Write local.properties
+      run: |
+        echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+        echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+        echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+        echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+
+    - name: Configure signing
+      id: signing
+      env:
+        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      run: |
+        if [ -n "$KEYSTORE_BASE64" ]; then
+          echo "$KEYSTORE_BASE64" | base64 -d > bitchord-release.jks
+          {
+            echo "storeFile=bitchord-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+          echo "mode=release" >> "$GITHUB_OUTPUT"
+          echo "Release keystore configured — building signed prod release."
+        else
+          echo "mode=debug" >> "$GITHUB_OUTPUT"
+          echo "No release keystore secrets configured — building an installable debug-signed prod APK."
+        fi
+
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
+
+    - name: Build Signed Prod Release
+      if: steps.signing.outputs.mode == 'release'
+      run: ./gradlew assembleProdRelease
+
+    - name: Build Debug-Signed Prod APK
+      if: steps.signing.outputs.mode == 'debug'
+      run: ./gradlew :app:assembleProdDebug :tv:assembleProdDebug :wearos:assembleProdDebug
+
+    - name: Stage release APKs
+      run: |
+        set -euo pipefail
+        VERSION=$(sed -n 's/.*extra\["bitchordVersionName"\] = "\([^"]*\)".*/\1/p' build.gradle.kts | head -1)
+        test -n "$VERSION"
+        mkdir -p dist
+
+        for f in app/build/outputs/apk/prod/*/*.apk; do
+          [ -f "$f" ] || continue
+          name=$(basename "$f")
+          case "$name" in
+            *universal*) cp "$f" "dist/MyMusic-v${VERSION}.apk" ;;
+            *arm64-v8a*) cp "$f" "dist/MyMusic-v${VERSION}_arm64-v8a.apk" ;;
+            *armeabi-v7a*) cp "$f" "dist/MyMusic-v${VERSION}_armeabi-v7a.apk" ;;
+            *x86_64*) cp "$f" "dist/MyMusic-v${VERSION}_x86_64.apk" ;;
+          esac
+        done
+
+        for f in tv/build/outputs/apk/prod/*/*.apk; do
+          [ -f "$f" ] || continue
+          name=$(basename "$f")
+          case "$name" in
+            *universal*) cp "$f" "dist/MyMusicTV-v${VERSION}.apk" ;;
+            *arm64-v8a*) cp "$f" "dist/MyMusicTV-v${VERSION}_arm64-v8a.apk" ;;
+            *armeabi-v7a*) cp "$f" "dist/MyMusicTV-v${VERSION}_armeabi-v7a.apk" ;;
+            *x86_64*) cp "$f" "dist/MyMusicTV-v${VERSION}_x86_64.apk" ;;
+          esac
+        done
+
+        for f in wearos/build/outputs/apk/prod/*/*.apk; do
+          [ -f "$f" ] || continue
+          cp "$f" "dist/MyMusicWear-v${VERSION}.apk"
+        done
+
+        ls -lh dist/
+
+    - name: Upload signed prod APK artifact
+      if: steps.signing.outputs.mode == 'release'
+      uses: actions/upload-artifact@v4
+      with:
+        name: mymusic-prod-release-signed
+        path: dist/*.apk
+
+    - name: Upload debug-signed prod APK artifact
+      if: steps.signing.outputs.mode == 'debug'
+      uses: actions/upload-artifact@v4
+      with:
+        name: mymusic-prod-debug-signed
+        path: dist/*.apk
+
+    - name: Publish GitHub Release
+      if: startsWith(github.ref, 'refs/tags/v')
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        set -euo pipefail
+        TAG="${GITHUB_REF_NAME}"
+        if [ "${{ steps.signing.outputs.mode }}" = "release" ]; then
+          SIGN_NOTE="Signed production build (phone, Android TV, Wear OS)."
+        else
+          SIGN_NOTE="Debug-signed production build (phone, Android TV, Wear OS). Installable for testing; configure release keystore secrets for a release-signed build."
+        fi
+        NOTES=$(printf 'MyMusic %s\n\n%s\n\nAutomatically built by GitHub Actions.' "$TAG" "$SIGN_NOTE")
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          gh release delete "$TAG" --yes
+        fi
+        gh release create "$TAG" dist/*.apk --title "MyMusic $TAG" --notes "$NOTES"
