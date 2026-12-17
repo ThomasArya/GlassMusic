@@ -129,6 +129,12 @@ jobs:
           SIGN_NOTE="Debug-signed production build (phone, Android TV, Wear OS). Installable for testing; configure release keystore secrets for a release-signed build."
         fi
         NOTES=$(printf 'MyMusic %s\n\n%s\n\nAutomatically built by GitHub Actions.' "$TAG" "$SIGN_NOTE")
+        # Clean up older releases so only the current signed release stays public.
+        gh release list --limit 50 --json tagName --jq '.[].tagName' | while read -r old; do
+          if [ -n "$old" ] && [ "$old" != "$TAG" ]; then
+            gh release delete "$old" --yes || true
+          fi
+        done
         if gh release view "$TAG" >/dev/null 2>&1; then
           gh release delete "$TAG" --yes
         fi
