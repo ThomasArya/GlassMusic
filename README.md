@@ -104,24 +104,6 @@ Sideloading requires enabling "Install unknown apps" for whichever app you downl
 
 </div>
 
-Requirements:
-
-- **JDK 17**
-- **Android SDK** (`compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`)
-- **Android NDK + CMake 3.22.1+** for the native audio DSP components
-- **Go 1.22+** only if you also want to run the Listen Together backend
-
-```bash
-# dev build, installs beside the main app
-./gradlew assembleDevDebug
-
-# phone release (unsigned unless keystore.properties is configured)
-./gradlew assembleProdRelease
-
-# TV and Wear OS dev builds
-./gradlew :tv:assembleDevDebug :wearos:assembleDevDebug
-```
-
 Release signing reads `keystore.properties` from the repo root; see [`keystore.properties.example`](keystore.properties.example). Optional secrets such as `LASTFM_API_KEY`, `LASTFM_SECRET`, `LISTEN_TOGETHER_SERVER` and `ADDON_AUTH_SERVER` go in `local.properties`. The Listen Together backend lives in [`backend/`](backend/README.md) with its own tests and deployment notes.
 
 ---
