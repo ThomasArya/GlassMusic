@@ -11,9 +11,9 @@
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/ThomasArya/MyMusic?style=for-the-badge&labelColor=0d1117)](https://github.com/ThomasArya/MyMusic/releases)
-[![License](https://img.shields.io/github/license/ThomasArya/MyMusic?style=for-the-badge&labelColor=0d1117)](https://github.com/ThomasArya/MyMusic/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/ThomasArya/MyMusic/total?style=for-the-badge&labelColor=0d1117)](https://github.com/ThomasArya/MyMusic/releases)
+[![Latest release](https://img.shields.io/github/v/release/ThomasArya/GlassMusic?style=for-the-badge&labelColor=0d1117)](https://github.com/ThomasArya/GlassMusic/releases)
+[![License](https://img.shields.io/github/license/ThomasArya/GlassMusic?style=for-the-badge&labelColor=0d1117)](https://github.com/ThomasArya/GlassMusic/blob/main/LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/ThomasArya/GlassMusic/total?style=for-the-badge&labelColor=0d1117)](https://github.com/ThomasArya/GlassMusic/releases)
 
 <br/>
 
@@ -87,7 +87,7 @@
 
 <h1><a id="download"></a>Download</h1>
 
-Grab the latest APK from the [Releases](https://github.com/ThomasArya/MyMusic/releases) page. If no release has been published yet, you can download a build from the [Actions](https://github.com/ThomasArya/MyMusic/actions) tab:
+Grab the latest APK from the [Releases](https://github.com/ThomasArya/GlassMusic/releases) page. If no release has been published yet, you can download a build from the [Actions](https://github.com/ThomasArya/GlassMusic/actions) tab:
 
 - **Check** → `mymusic-dev-debug` (Glass Music Dev, debug-signed, installs beside the main app)
 - **Android Release APK** → `mymusic-prod-release-signed` (or `mymusic-prod-debug-signed` when release keystore secrets are not configured)

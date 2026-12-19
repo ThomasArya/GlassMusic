@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Glass Music ships often, so only the latest release gets security fixes. If you're on an older build, update from the [Releases](https://github.com/ThomasArya/MyMusic/releases) page before reporting.
+Glass Music ships often, so only the latest release gets security fixes. If you're on an older build, update from the [Releases](https://github.com/ThomasArya/GlassMusic/releases) page before reporting.
 
 | Version | Supported |
 |---|---|
