@@ -88,6 +88,8 @@ fun UpdateAvailableDialog(
     onDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onInstall: () -> Unit,
+    /** Opens the system App Info screen, where a conflicting copy can be uninstalled. */
+    onOpenAppSettings: () -> Unit = {},
     onOpenReleasePage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -139,7 +141,13 @@ fun UpdateAvailableDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(R.string.software_update),
+                    text = stringResource(
+                        if (state is AppUpdateChecker.DownloadState.Conflict) {
+                            R.string.update_conflict_title
+                        } else {
+                            R.string.software_update
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.W600,
@@ -155,6 +163,19 @@ fun UpdateAvailableDialog(
                             stringResource(R.string.update_ready_body, version)
                         is AppUpdateChecker.DownloadState.Failed ->
                             stringResource(R.string.update_failed_body, version)
+                        is AppUpdateChecker.DownloadState.Conflict ->
+                            stringResource(
+                                when ((state as AppUpdateChecker.DownloadState.Conflict).reason) {
+                                    AppUpdateChecker.ConflictReason.DIFFERENT_SIGNING_KEY ->
+                                        R.string.update_conflict_signature_body
+                                    AppUpdateChecker.ConflictReason.OLDER_VERSION ->
+                                        R.string.update_conflict_older_body
+                                    AppUpdateChecker.ConflictReason.DIFFERENT_PACKAGE ->
+                                        R.string.update_conflict_package_body
+                                    AppUpdateChecker.ConflictReason.UNREADABLE_ARCHIVE ->
+                                        R.string.update_conflict_unreadable_body
+                                },
+                            )
                         else ->
                             stringResource(R.string.update_available_body, version)
                     },
@@ -253,6 +274,37 @@ fun UpdateAvailableDialog(
                     AlertAction(label = stringResource(R.string.try_again), emphasised = true, onClick = onDownload)
                     AlertRule()
                     AlertAction(label = stringResource(R.string.open_releases_page), emphasised = false, onClick = onOpenReleasePage)
+                }
+                is AppUpdateChecker.DownloadState.Conflict -> {
+                    val reason = (state as AppUpdateChecker.DownloadState.Conflict).reason
+                    when (reason) {
+                        AppUpdateChecker.ConflictReason.DIFFERENT_SIGNING_KEY -> {
+                            // Retrying can never succeed: the installed copy has to
+                            // go first. Send the user straight to the screen where
+                            // that is done, with the releases page as a fallback.
+                            AlertAction(label = stringResource(R.string.open_app_settings), emphasised = true, onClick = onOpenAppSettings)
+                            AlertRule()
+                            AlertAction(label = stringResource(R.string.open_releases_page), emphasised = false, onClick = onOpenReleasePage)
+                        }
+                        AppUpdateChecker.ConflictReason.DIFFERENT_PACKAGE,
+                        AppUpdateChecker.ConflictReason.OLDER_VERSION -> {
+                            AlertAction(label = stringResource(R.string.open_releases_page), emphasised = true, onClick = onOpenReleasePage)
+                            AlertRule()
+                            AlertAction(
+                                label = stringResource(R.string.remind_me_later),
+                                emphasised = false,
+                                onClick = {
+                                    AppUpdateChecker.resetDownload()
+                                    onDismiss()
+                                },
+                            )
+                        }
+                        AppUpdateChecker.ConflictReason.UNREADABLE_ARCHIVE -> {
+                            AlertAction(label = stringResource(R.string.try_again), emphasised = true, onClick = onDownload)
+                            AlertRule()
+                            AlertAction(label = stringResource(R.string.open_releases_page), emphasised = false, onClick = onOpenReleasePage)
+                        }
+                    }
                 }
                 else -> {
                     AlertAction(label = stringResource(R.string.download_now), emphasised = true, onClick = onDownload)

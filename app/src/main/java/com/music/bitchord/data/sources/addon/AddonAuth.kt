@@ -158,7 +158,7 @@ object AddonAuth {
                 drop(current)
             }
         }
-        throw AddonException("MyMusic couldn't use this device's secure key store")
+        throw AddonException("Glass Music couldn't use this device's secure key store")
     }
 
     /**
@@ -212,8 +212,8 @@ object AddonAuth {
     /** What to tell the listener when an addon refused credentials that were sent. */
     fun rejectionMessage(code: String?): String = when (code) {
         "stale_proof" -> "This addon rejected the request because this phone's clock is wrong"
-        "unavailable" -> "This addon couldn't check MyMusic's verification right now"
-        else -> "This addon didn't accept MyMusic's verification" + (code?.let { " ($it)" } ?: "")
+        "unavailable" -> "This addon couldn't check Glass Music's verification right now"
+        else -> "This addon didn't accept Glass Music's verification" + (code?.let { " ($it)" } ?: "")
     }
 
     // ── Session ───────────────────────────────────────────────────────────
@@ -235,7 +235,7 @@ object AddonAuth {
                 Refusal(e.message ?: "Verification refused", System.currentTimeMillis() + e.backoffMs, transient = false)
                     .also { refusal = it }.raise()
             } catch (e: Exception) {
-                val message = "Couldn't reach MyMusic's addon verification service"
+                val message = "Couldn't reach Glass Music's addon verification service"
                 TrackLog.w(TAG, "addon auth: $message", e)
                 Refusal(message, System.currentTimeMillis() + TRANSIENT_BACKOFF_MS, transient = true)
                     .also { refusal = it }.raise()
@@ -283,7 +283,7 @@ object AddonAuth {
 
     private suspend fun attest(): Session = withContext(Dispatchers.IO) {
         val base = BuildConfig.ADDON_AUTH_URL
-        if (base.isBlank()) throw AttestRefused("This build of MyMusic has no addon verification service configured")
+        if (base.isBlank()) throw AttestRefused("This build of Glass Music has no addon verification service configured")
         val started = System.currentTimeMillis()
         val challenge = json.decodeFromString<ChallengeResponse>(call(Request.Builder().url("$base/v1/challenge").build()))
         // NTP-style midpoint: the proof's timestamp is checked against the addon's
@@ -295,7 +295,7 @@ object AddonAuth {
             generateAttestedKey(alias, Base64.getUrlDecoder().decode(challenge.challenge))
         } catch (e: Exception) {
             deleteKey(alias)
-            throw AttestRefused("This device can't prove it is running the official MyMusic app (no hardware key attestation)")
+            throw AttestRefused("This device can't prove it is running the official Glass Music app (no hardware key attestation)")
         }
         try {
             val body = json.encodeToString(
@@ -330,7 +330,7 @@ object AddonAuth {
                     // Fixable by updating rather than waiting: check again soon after.
                     val backoff = if (error?.error == "outdated_app") TRANSIENT_BACKOFF_MS else REFUSED_BACKOFF_MS
                     throw AttestRefused(
-                        "MyMusic couldn't verify this device: " + (error?.message?.ifBlank { null } ?: "HTTP ${response.code}"),
+                        "Glass Music couldn't verify this device: " + (error?.message?.ifBlank { null } ?: "HTTP ${response.code}"),
                         backoff,
                     )
                 }

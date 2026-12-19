@@ -113,20 +113,29 @@ fun glassContentColor(): Color =
     if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White
 
 /**
- * Selected-tab indicator colour for a glass surface: white in both themes.
+ * Selected-tab indicator colour for a glass surface: white in the default
+ * monochrome theme and the accent's own tint under any of the colour themes,
+ * so a Spotify-green or Sunset build reads as one piece of glass rather than
+ * white chrome with a coloured icon inside it.
  *
- * In light theme that is the inverse of [glassContentColor], a bright lift
- * behind a dark glyph. In dark theme it is a faint white lift over the bar's
- * dark glass rather than a black scrim pressed into it — the selected tab is
- * raised out of the bar, as on iOS, not sunk.
+ * In light monochrome that is the inverse of [glassContentColor], a bright
+ * lift behind a dark glyph. In dark monochrome it is a faint white lift over
+ * the bar's dark glass rather than a black scrim pressed into it — the
+ * selected tab is raised out of the bar, as on iOS, not sunk.
  */
 @Composable
-fun glassIndicatorColor(): Color =
-    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+fun glassIndicatorColor(): Color {
+    val primary = MaterialTheme.colorScheme.primary
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    if (primary != Color.White && primary != Color.Black) {
+        return primary.copy(alpha = if (light) 0.22f else 0.30f)
+    }
+    return if (light) {
         Color.White.copy(alpha = 0.5f)
     } else {
         Color.White.copy(alpha = DARK_INDICATOR_OPACITY)
     }
+}
 
 /** The selected tab's pill in dark theme, a step whiter than the bar. */
 private const val DARK_INDICATOR_OPACITY = 0.14f

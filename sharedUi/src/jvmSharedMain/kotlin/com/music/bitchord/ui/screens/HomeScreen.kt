@@ -370,9 +370,15 @@ private fun HomeChipRow(
 
 @Composable
 private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val fill by animateColorAsState(if (selected) ink else ink.copy(alpha = CHIP_FILL_ALPHA), label = "chipFill")
-    val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
+    val fill by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = CHIP_FILL_ALPHA),
+        label = "chipFill",
+    )
+    val label by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        label = "chipLabel",
+    )
     Box(
         modifier = Modifier
             .clip(ChipShape)
@@ -1271,7 +1277,7 @@ internal fun ShelfCard(
                 Icon(
                     imageVector = BitChordIcons.Pin,
                     contentDescription = stringResource(Res.string.pinned),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(4.dp))

@@ -278,7 +278,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "MyMusic/${BuildConfig.VERSION_NAME} (Android; +https://github.com/ThomasArya/MyMusic)",
+                            "Glass Music/${BuildConfig.VERSION_NAME} (Android; +https://github.com/ThomasArya/MyMusic)",
                         )
                         .build(),
                 )

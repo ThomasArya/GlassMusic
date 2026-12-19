@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.tv.dialogs
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,11 +48,25 @@ fun TvUpdateDialog(update: AppUpdateChecker.UpdateInfo, onDismiss: () -> Unit) {
     val notes = remember(update.notes) { update.notes?.let(::plainNotes) }
 
     TvDialog(
-        title = "MyMusic ${update.version} Is Available",
+        title = if (state is DownloadState.Conflict) {
+            "Update Blocked"
+        } else {
+            "Glass Music ${update.version} Is Available"
+        },
         message = when {
             update.apkUrl == null -> "Scan the code with your phone to get this update from GitHub."
             state is DownloadState.Ready -> "Downloaded. Select Install Now to update."
             state is DownloadState.Failed -> (state as DownloadState.Failed).message
+            state is DownloadState.Conflict -> when ((state as DownloadState.Conflict).reason) {
+                AppUpdateChecker.ConflictReason.DIFFERENT_SIGNING_KEY ->
+                    "This update is signed with a different key than the copy on this TV, so Android won't install it over the old one. Uninstall Glass Music from the TV's app settings, then install it fresh from the latest GitHub release. Uninstalling clears this TV's local downloads and settings; sign in again to restore your account and library."
+                AppUpdateChecker.ConflictReason.OLDER_VERSION ->
+                    "This update is older than the app already on this TV."
+                AppUpdateChecker.ConflictReason.DIFFERENT_PACKAGE ->
+                    "This download is not the TV app."
+                AppUpdateChecker.ConflictReason.UNREADABLE_ARCHIVE ->
+                    "The downloaded file isn't a valid APK."
+            }
             else -> null
         },
         width = 512.dp,
@@ -130,6 +147,46 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
                         AppUpdateChecker.resetDownload()
                         onDismiss()
                     },
+                )
+            }
+
+            is DownloadState.Conflict -> {
+                val signatureConflict = s.reason == AppUpdateChecker.ConflictReason.DIFFERENT_SIGNING_KEY
+                if (signatureConflict) {
+                    TvDialogButton(
+                        text = "Open App Settings",
+                        onClick = {
+                            // Android TV has no universal settings screen; some
+                            // boxes simply decline the intent, so don't crash and
+                            // fall back to the top-level settings app.
+                            val opened = runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${context.packageName}"),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }.isSuccess
+                            if (!opened) {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_SETTINGS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            }
+                        },
+                        initialFocus = true,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+                TvDialogButton(
+                    text = "OK",
+                    onClick = {
+                        AppUpdateChecker.resetDownload()
+                        onDismiss()
+                    },
+                    initialFocus = !signatureConflict,
                 )
             }
         }

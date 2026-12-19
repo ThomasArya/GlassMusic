@@ -64,7 +64,7 @@ func main() {
 	handler := corsMiddleware(mux)
 
 	addr := fmt.Sprintf("0.0.0.0:%d", config.Port)
-	log.Printf("MyMusic Listen Together (Go %s) starting on %s...", protocol.ServerVersion, addr)
+	log.Printf("Glass Music Listen Together (Go %s) starting on %s...", protocol.ServerVersion, addr)
 	server := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -726,7 +726,7 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyMusic Listen Together - Party {{.Code}}</title>
+    <title>Glass Music Listen Together - Party {{.Code}}</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -861,7 +861,7 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
                 <span>Listen Together • {{.MemberCount}} in party</span>
             </div>
             <h1>Join the Music Party</h1>
-            <p class="subtitle">Opening MyMusic to sync playback in real time.</p>
+            <p class="subtitle">Opening Glass Music to sync playback in real time.</p>
             <div class="code-box">
                 <div class="code-label">Party Code</div>
                 <div class="code-val">{{.Code}}</div>
@@ -869,10 +869,10 @@ var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
                     <div class="now-playing">🎵 {{.CurrentSongTitle}} - {{.CurrentSongArtist}}</div>
                 {{end}}
             </div>
-            <a id="joinBtn" href="{{.IntentURI}}" class="btn">Join Party in MyMusic</a>
+            <a id="joinBtn" href="{{.IntentURI}}" class="btn">Join Party in Glass Music</a>
             <p class="footer-note">
                 Didn’t open automatically? Tap the button above.<br>
-                Don't have MyMusic yet? <a href="https://github.com/kushagrasinghx/BitChord/releases" target="_blank" rel="noopener">Download it here</a>.
+                Don't have Glass Music yet? <a href="https://github.com/kushagrasinghx/BitChord/releases" target="_blank" rel="noopener">Download it here</a>.
             </p>
             <script>
                 var intentUri = {{.IntentURI}};

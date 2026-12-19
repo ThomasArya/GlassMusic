@@ -3,9 +3,9 @@
 <br/>
 <br/>
 
-<img src="Logo.svg" alt="MyMusic app icon" width="200" />
+<img src="Logo.svg" alt="Glass Music app icon" width="200" />
 
-# MyMusic
+# Glass Music
 
 ### Aesthetic YouTube Music Client
 
@@ -22,13 +22,13 @@
 </div>
 
 > [!IMPORTANT]
-> MyMusic is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
+> Glass Music is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
 
 ---
 
 <div align="center">
 
-<img src="Banner.svg" alt="MyMusic banner" width="100%" />
+<img src="Banner.svg" alt="Glass Music banner" width="100%" />
 
 <h1><a id="features"></a>Features</h1>
 
@@ -89,7 +89,7 @@
 
 Grab the latest APK from the [Releases](https://github.com/ThomasArya/MyMusic/releases) page. If no release has been published yet, you can download a build from the [Actions](https://github.com/ThomasArya/MyMusic/actions) tab:
 
-- **Check** → `mymusic-dev-debug` (MyMusic Dev, debug-signed, installs beside the main app)
+- **Check** → `mymusic-dev-debug` (Glass Music Dev, debug-signed, installs beside the main app)
 - **Android Release APK** → `mymusic-prod-release-signed` (or `mymusic-prod-debug-signed` when release keystore secrets are not configured)
 
 Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
@@ -130,7 +130,7 @@ Release signing reads `keystore.properties` from the repo root; see [`keystore.p
 
 <h1><a id="contributing"></a>Contributing</h1>
 
-We welcome contributions to MyMusic! Please review our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
+We welcome contributions to Glass Music! Please review our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
 
 [**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](ADDITIONAL.md)
 
@@ -142,12 +142,12 @@ We welcome contributions to MyMusic! Please review our [Contributing Guide](CONT
 
 <h1><a id="disclaimer"></a>Disclaimer & Legal Notice</h1>
 
-MyMusic is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
+Glass Music is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
 
-* **No Media Hosting:** MyMusic does not host, upload, or store copyrighted music files. It operates strictly as an interface to scan local device storage or stream media directly from public, public-facing, or user-authenticated APIs.
+* **No Media Hosting:** Glass Music does not host, upload, or store copyrighted music files. It operates strictly as an interface to scan local device storage or stream media directly from public, public-facing, or user-authenticated APIs.
 * **Fair Use & API Usage:** This software is created solely for personal research, educational, and fair-use purposes. The user is entirely responsible for ensuring their usage aligns with their local copyright laws and YouTube Terms of Service.
-* **No Ad-Blocking Guarantee:** While MyMusic focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
-* **Copyleft:** MyMusic is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
+* **No Ad-Blocking Guarantee:** While Glass Music focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
+* **Copyleft:** Glass Music is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
 
 </div>
 
@@ -159,6 +159,6 @@ MyMusic is an independent, community-driven third-party audio player and client.
 
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
 
-MyMusic is a rebranded fork of [BitChord](https://github.com/kushagrasinghx/BitChord), originally created by Kushagra Singh and contributors. Credit and thanks to the upstream project and its community.
+Glass Music is a rebranded fork of [BitChord](https://github.com/kushagrasinghx/BitChord), originally created by Kushagra Singh and contributors. Credit and thanks to the upstream project and its community.
 
 </div>

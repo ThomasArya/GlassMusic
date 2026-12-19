@@ -2,6 +2,8 @@ package com.music.bitchord.data
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -84,17 +86,50 @@ object AppUpdateChecker {
     private const val RECENT_RELEASES_URL = "$RELEASES_URL?per_page=30"
     private const val TV_APK_PREFIX = "MyMusicTV-"
 
+    /** The application ids GitHub's release assets are built for, phone and TV. */
+    private const val PHONE_APPLICATION_ID = "com.music.bitchord"
+    private const val TV_APPLICATION_ID = "com.music.bitchord.tv"
+
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
 
-    /** Where this update's APK download currently stands, for the dialog's progress row. */
+    /**
+     * Where this update's APK download currently stands, for the dialog's progress row.
+     *
+     * [Conflict] is the case that used to reach the system installer and die
+     * there with its generic "App not installed as package conflicts with an
+     * existing package": the file is complete and intact, but this phone will
+     * not accept it over the installed app. The dialog turns that into an
+     * explanation and a way forward instead of a retry that can never work.
+     */
     sealed interface DownloadState {
         data object Idle : DownloadState
         data class Downloading(val fraction: Float) : DownloadState
         data class Ready(val file: File) : DownloadState
         data class Failed(val message: String) : DownloadState
+        data class Conflict(val reason: ConflictReason) : DownloadState
+    }
+
+    /** Why Android would refuse to install the downloaded APK over the installed app. */
+    enum class ConflictReason {
+        /** The archive is not a readable APK, or carries no package name. */
+        UNREADABLE_ARCHIVE,
+
+        /** The APK is for another app — e.g. a release build offered to a dev build. */
+        DIFFERENT_PACKAGE,
+
+        /** Android does not install a lower versionCode over a higher one. */
+        OLDER_VERSION,
+
+        /**
+         * Signed with a different key than the installed copy, which is what
+         * the package installer reports as a package conflict. Common after
+         * the CI signing secret is configured: builds made before that were
+         * debug-signed and the release-signed APK can't replace them in place.
+         */
+        DIFFERENT_SIGNING_KEY,
     }
 
     private val _download = MutableStateFlow<DownloadState>(DownloadState.Idle)
@@ -112,6 +147,11 @@ object AppUpdateChecker {
     )
 
     suspend fun check() = withContext(Dispatchers.IO) {
+        // Release APKs only install over the release applicationId. A dev or
+        // benchmark build carrying a different id would download a whole APK
+        // just to be refused at install time, so don't offer it the update at
+        // all. (The dev flavor is meant to sit beside prod, never to become it.)
+        if (!isReleaseApplication()) return@withContext
         runCatching {
             val prefix = BuildConfig.UPDATE_APK_PREFIX
             val abis = Build.SUPPORTED_ABIS.toList()
@@ -387,6 +427,10 @@ object AppUpdateChecker {
                 val total = remaining?.let { it + offset }
 
                 var written = offset
+                // The progress state drives a Composable each time it changes.
+                // Emitting once per 64 KB read meant thousands of recompositions
+                // and a janky dialog on a big APK; report in 0.5% steps instead.
+                var lastReportedStep = -1
                 body.byteStream().use { input ->
                     java.io.FileOutputStream(partial, resumed).use { output ->
                         val buffer = ByteArray(64 * 1024)
@@ -397,8 +441,12 @@ object AppUpdateChecker {
                             output.write(buffer, 0, read)
                             written += read
                             total?.let {
-                                _download.value =
-                                    DownloadState.Downloading((written.toFloat() / it).coerceIn(0f, 1f))
+                                val fraction = (written.toFloat() / it).coerceIn(0f, 1f)
+                                val step = (fraction * 200).toInt()
+                                if (step != lastReportedStep) {
+                                    lastReportedStep = step
+                                    _download.value = DownloadState.Downloading(fraction)
+                                }
                             }
                         }
                     }
@@ -474,18 +522,32 @@ object AppUpdateChecker {
             }.isSuccess
             if (opened) return
         }
-        // Digest and size are checked before this point; also refuse an APK
-        // that is a different package, which would otherwise hand the user a
-        // silent failed install after a 100 MB download.
+        // Digest and size are checked before this point, and the same preflight
+        // that used to run only after the installer had already given up:
+        // refuse an APK that is not this package, is older than the installed
+        // build, or is signed with a different key. The last one is the one
+        // Android reports as "app conflicts with an existing package", and it
+        // can't be fixed by retrying — the dialog tells the user what to do
+        // instead.
         //
         // Reported through the download state, never thrown: both the phone
-        // and TV dialogs call this straight from a click handler, so an
-        // exception here would crash the app (e.g. a dev build offered the
-        // release package).
-        val archive = runCatching { context.packageManager.getPackageArchiveInfo(file.absolutePath, 0) }.getOrNull()
-        if (!isExpectedPackage(archive?.packageName, context.packageName)) {
+        // and TV dialogs call this straight from a click handler, and the
+        // package manager throws for files it can't read.
+        val pm = context.packageManager
+        val flags = packageInfoFlags()
+        val archive = runCatching { pm.getPackageArchiveInfo(file.absolutePath, flags) }.getOrNull()
+        val installed = runCatching { pm.getPackageInfo(context.packageName, flags) }.getOrNull()
+        val conflict = installConflictReason(
+            archivePackage = archive?.packageName,
+            installedPackage = context.packageName,
+            archiveVersionCode = archive?.let(::versionCodeOf),
+            installedVersionCode = installed?.let(::versionCodeOf),
+            archiveSignatures = archive?.let(::signingDigests).orEmpty(),
+            installedSignatures = installed?.let(::signingDigests).orEmpty(),
+        )
+        if (conflict != null) {
             file.delete()
-            _download.value = DownloadState.Failed("Downloaded APK is not ${context.packageName}")
+            _download.value = DownloadState.Conflict(conflict)
             return
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -501,9 +563,92 @@ object AppUpdateChecker {
         )
     }
 
+    /**
+     * Whether Android would refuse to install [archivePackage] over the
+     * installed app, and why. Null when it can go ahead.
+     *
+     * Pure on purpose: signing certificates arrive as sorted hex digests and
+     * version codes as longs, so every branch is exercised by plain JVM tests
+     * without a PackageManager. Empty certificate lists mean "not readable",
+     * not "no signer" — the check is skipped rather than blocking a valid
+     * update on a ROM that hides them.
+     */
+    internal fun installConflictReason(
+        archivePackage: String?,
+        installedPackage: String,
+        archiveVersionCode: Long?,
+        installedVersionCode: Long?,
+        archiveSignatures: List<String>,
+        installedSignatures: List<String>,
+    ): ConflictReason? {
+        if (archivePackage == null) return ConflictReason.UNREADABLE_ARCHIVE
+        if (archivePackage != installedPackage) return ConflictReason.DIFFERENT_PACKAGE
+        if (archiveVersionCode != null && installedVersionCode != null &&
+            archiveVersionCode < installedVersionCode
+        ) {
+            return ConflictReason.OLDER_VERSION
+        }
+        if (archiveSignatures.isNotEmpty() && installedSignatures.isNotEmpty() &&
+            archiveSignatures.toSet() != installedSignatures.toSet()
+        ) {
+            return ConflictReason.DIFFERENT_SIGNING_KEY
+        }
+        return null
+    }
+
     /** Whether a downloaded APK's package is the one installed; an unreadable archive is not. */
     internal fun isExpectedPackage(archivePackage: String?, ownPackage: String): Boolean =
         archivePackage != null && archivePackage == ownPackage
+
+    /**
+     * Only the release applicationId accepts the release APK. Dev and benchmark
+     * builds deliberately carry another id so they can sit beside the release
+     * install; offering them a prod APK would always fail the package check.
+     */
+    internal fun isReleaseApplication(): Boolean {
+        val expected = if (BuildConfig.UPDATE_APK_PREFIX == TV_APK_PREFIX) {
+            TV_APPLICATION_ID
+        } else {
+            PHONE_APPLICATION_ID
+        }
+        return BuildConfig.APPLICATION_ID == expected
+    }
+
+    @Suppress("DEPRECATION")
+    private fun packageInfoFlags(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // GET_SIGNATURES rides along as a fallback: on Android 9 and some
+            // Android 10 builds getPackageArchiveInfo() ignores
+            // GET_SIGNING_CERTIFICATES and leaves signingInfo null, while the
+            // signature array still comes through.
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+
+    @Suppress("DEPRECATION")
+    private fun versionCodeOf(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            info.versionCode.toLong()
+        }
+
+    /** SHA-256 of each signing certificate, so two keys compare without platform types. */
+    @Suppress("DEPRECATION")
+    private fun signingDigests(info: PackageInfo): List<String> {
+        val modern = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            null
+        }
+        val signatures = modern?.takeIf { it.isNotEmpty() } ?: info.signatures ?: return emptyList()
+        return signatures.map { signature ->
+            MessageDigest.getInstance("SHA-256")
+                .digest(signature.toByteArray())
+                .joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+        }
+    }
 
     /** A version split into its numeric dotted parts and whether it carries a "-suffix" (e.g. "-beta2"). */
     private data class ParsedVersion(val parts: List<Int>, val isPreRelease: Boolean)

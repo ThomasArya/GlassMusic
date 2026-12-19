@@ -147,6 +147,25 @@ enum class ThemeMode(val label: String) {
 enum class AppFont { DEFAULT, LEGACY }
 
 /**
+ * The accent palette the app paints its controls, selection and glass with.
+ *
+ * [MONOCHROME] is the app's own black-and-white first look. The rest borrow
+ * the signature colour of players people already have an eye for — Spotify's
+ * green, Apple Music's red, Tidal's cyan, SoundCloud's orange and YouTube
+ * Music's red — plus [SUNSET], the warm amber of the Glass Music logo. Only the
+ * accent changes; surfaces, type and the glass finish stay the app's own.
+ */
+enum class AppAccent {
+    MONOCHROME,
+    SPOTIFY,
+    APPLE_MUSIC,
+    TIDAL,
+    SOUNDCLOUD,
+    YOUTUBE,
+    SUNSET,
+}
+
+/**
  * Which of the equaliser's two tabs is driving the sound.
  *
  * One at a time rather than both at once: they are two ways of describing the
@@ -497,6 +516,7 @@ object AppSettings {
     val karaokeStatus = MutableStateFlow(com.music.bitchord.ui.player.KaraokeStatus.Off)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
+    val accent = MutableStateFlow(AppAccent.MONOCHROME)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -1269,6 +1289,9 @@ object AppSettings {
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
+        accent.value = runCatching {
+            AppAccent.valueOf(prefs.getString(KEY_ACCENT, null) ?: AppAccent.MONOCHROME.name)
+        }.getOrDefault(AppAccent.MONOCHROME)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         autoPlayOnBluetoothConnection.value = prefs.getBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, false)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
@@ -1765,6 +1788,11 @@ object AppSettings {
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+    }
+
+    fun setAccent(value: AppAccent) {
+        accent.value = value
+        prefs.edit().putString(KEY_ACCENT, value.name).apply()
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -2752,6 +2780,7 @@ object AppSettings {
     private const val KEY_KARAOKE_OTHER = "karaoke_other_level"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
+    private const val KEY_ACCENT = "app_accent"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION = "auto_play_on_bluetooth_connection"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"

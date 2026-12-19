@@ -3,6 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
-        android:label="MyMusic Dev"
+        android:label="Glass Music Dev"
         tools:replace="android:label" />
 </manifest>

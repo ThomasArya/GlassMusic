@@ -464,6 +464,7 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
+            val appAccent by AppSettings.accent.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
@@ -477,7 +478,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            BitChordTheme(darkTheme = darkTheme, font = appFont) {
+            BitChordTheme(darkTheme = darkTheme, font = appFont, accent = appAccent) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -6815,7 +6816,9 @@ private fun UpdateDialogHost(
             if (update.apkUrl != null) {
                 AppUpdateChecker.startDownload(context)
             } else {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+                }
                 onClose()
             }
         },
@@ -6826,9 +6829,24 @@ private fun UpdateDialogHost(
             val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
             ready?.let { AppUpdateChecker.installApk(context, it.file) }
         },
+        onOpenAppSettings = {
+            // Uninstalling a differently-signed copy can only be done from the
+            // system app-info screen; the dialog sends people there instead of
+            // leaving them on the installer's dead-end "app not installed".
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:${context.packageName}"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        },
         onOpenReleasePage = {
             AppUpdateChecker.resetDownload()
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+            }
             onClose()
         },
     )

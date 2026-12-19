@@ -2,6 +2,7 @@ package com.music.bitchord.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -18,35 +19,73 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
+import com.music.bitchord.data.settings.AppAccent
 import com.music.bitchord.data.settings.AppFont
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
-private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    background = Color.Black,
-    onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
-    outline = Color(0xFF2C2C2E),
-)
+/**
+ * [primary] and [onPrimary] for an accent in each theme.
+ *
+ * The dark column is the bright, saturated shade a player puts on black; the
+ * light column is the darker cut of the same hue, because the bright one is
+ * unreadable as text on white and as a fill under white glyphs.
+ */
+private fun accentPair(accent: AppAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
+    AppAccent.MONOCHROME -> if (dark) Color.White to Color.Black else Color.Black to Color.White
+    // Spotify green, darkened for light surfaces.
+    AppAccent.SPOTIFY -> if (dark) Color(0xFF1ED760) to Color(0xFF03140A) else Color(0xFF128A3E) to Color.White
+    // Apple Music's signature red.
+    AppAccent.APPLE_MUSIC -> if (dark) Color(0xFFFA2D48) to Color.White else Color(0xFFD7002B) to Color.White
+    // Tidal's cyan.
+    AppAccent.TIDAL -> if (dark) Color(0xFF00E5FF) to Color(0xFF001A1E) else Color(0xFF007A8A) to Color.White
+    // SoundCloud orange.
+    AppAccent.SOUNDCLOUD -> if (dark) Color(0xFFFF6A00) to Color(0xFF1A0A00) else Color(0xFFC24A00) to Color.White
+    // YouTube Music's red.
+    AppAccent.YOUTUBE -> if (dark) Color(0xFFFF4D4D) to Color(0xFF1A0000) else Color(0xFFC40000) to Color.White
+    // The amber of the Glass Music mark.
+    AppAccent.SUNSET -> if (dark) Color(0xFFE89266) to Color(0xFF1A0D05) else Color(0xFFA84E22) to Color.White
+}
 
-private val LightColors = lightColorScheme(
-    primary = Color.Black,
-    onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
-)
+private fun schemesFor(accent: AppAccent): Pair<ColorScheme, ColorScheme> {
+    val (darkPrimary, darkOnPrimary) = accentPair(accent, dark = true)
+    val (lightPrimary, lightOnPrimary) = accentPair(accent, dark = false)
+    val dark = darkColorScheme(
+        primary = darkPrimary,
+        onPrimary = darkOnPrimary,
+        background = Color.Black,
+        onBackground = Color.White,
+        surface = Color(0xFF0D0D0F),
+        onSurface = Color.White,
+        surfaceVariant = Color(0xFF1C1C1E),
+        onSurfaceVariant = Color(0xFF8E8E93),
+        outline = Color(0xFF2C2C2E),
+    )
+    val light = lightColorScheme(
+        primary = lightPrimary,
+        onPrimary = lightOnPrimary,
+        background = Color.White,
+        onBackground = Color.Black,
+        surface = Color(0xFFF7F7F9),
+        onSurface = Color.Black,
+        surfaceVariant = Color(0xFFF2F2F7),
+        onSurfaceVariant = Color(0xFF6E6E73),
+        outline = Color(0xFFE5E5EA),
+    )
+    return dark to light
+}
+
+private val Schemes: Map<AppAccent, Pair<ColorScheme, ColorScheme>> =
+    AppAccent.entries.associateWith { accent -> schemesFor(accent) }
+
+/**
+ * The bright, opaque version of [AppAccent]'s tint, for the settings swatches
+ * and anywhere a colour chip has to read on either theme. On a light surface
+ * pass `dark = false` for the darker cut of the same hue.
+ */
+fun AppAccent.swatchColor(dark: Boolean = true): Color = accentPair(this, dark = dark).first
 
 /**
  * SF Pro Display, the face Apple Music itself is set in, drawn one weight
@@ -167,11 +206,13 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.DEFAULT,
+    accent: AppAccent = AppAccent.MONOCHROME,
     content: @Composable () -> Unit,
 ) {
     val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
+    val (darkScheme, lightScheme) = Schemes.getValue(accent)
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (darkTheme) darkScheme else lightScheme,
         typography = when {
             isPersian -> VazirmatnTypography
             font == AppFont.LEGACY -> LegacyTypography

@@ -248,5 +248,5 @@ object FlacTagger {
     /** The `PICTURE` type for a front cover, which is the only one written here. */
     private const val PICTURE_FRONT_COVER = 3
 
-    private const val VENDOR = "MyMusic"
+    private const val VENDOR = "Glass Music"
 }

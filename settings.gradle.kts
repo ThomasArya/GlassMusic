@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyMusic"
+rootProject.name = "GlassMusic"
 include(":shared")
 include(":sharedUi")
 

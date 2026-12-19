@@ -66,7 +66,7 @@ val addonAuthServer: String = (
         ?: ""
     ).trim().trimEnd('/')
 if (addonAuthServer.isEmpty()) {
-    logger.warn("ADDON_AUTH_SERVER is not set (local.properties): addons that ask for MyMusic auth won't work in this build.")
+    logger.warn("ADDON_AUTH_SERVER is not set (local.properties): addons that ask for Glass Music auth won't work in this build.")
 }
 
 // See the root build.gradle.kts: one version for the phone and its watch app.
@@ -145,7 +145,7 @@ android {
         create("dev") {
             dimension = "env"
             applicationId = "com.dev.bitchord"
-            resValue("string", "app_name", "MyMusic Dev")
+            resValue("string", "app_name", "Glass Music Dev")
         }
         create("prod") {
             dimension = "env"
@@ -299,6 +299,11 @@ val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>
 dependencies {
     implementation(project(":shared"))
     implementation(project(":sharedUi"))
+
+    // Lets a sideloaded install — the only way this app is distributed — apply
+    // the baseline profiles shipped in the APK on the Android versions that
+    // still need the library to trigger it. See app/src/main/baselineProfiles.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // ---- Compose (Material 3) ----
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

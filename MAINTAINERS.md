@@ -1,6 +1,6 @@
 # Maintainers
 
-This document lists the maintainers responsible for MyMusic.
+This document lists the maintainers responsible for Glass Music.
 
 | Maintainer | GitHub | Responsibilities |
 |---|---|---|
@@ -12,4 +12,4 @@ Maintainers oversee project direction, repository maintenance, review and mergin
 
 ## Credits
 
-MyMusic is a rebranded fork of [BitChord](https://github.com/kushagrasinghx/BitChord), originally created by Kushagra Singh and contributors. The project remains licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE).
+Glass Music is a rebranded fork of [BitChord](https://github.com/kushagrasinghx/BitChord), originally created by Kushagra Singh and contributors. The project remains licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE).

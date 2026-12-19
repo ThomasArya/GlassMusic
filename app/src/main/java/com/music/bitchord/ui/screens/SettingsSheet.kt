@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.MotionPhotosOff
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Draw
@@ -122,6 +124,7 @@ import kotlin.math.abs
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -135,6 +138,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import com.music.bitchord.AppIcon
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -173,6 +177,8 @@ import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.data.settings.AppFont
+import com.music.bitchord.data.settings.AppAccent
+import com.music.bitchord.ui.theme.swatchColor
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.stats.Backup
 import com.music.bitchord.playback.AudioCache
@@ -287,6 +293,7 @@ fun SettingsScreen(
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
+    val appAccent by AppSettings.accent.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
     val preferUsbDac by AppSettings.preferUsbDac.collectAsStateWithLifecycle()
@@ -1240,6 +1247,30 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            val accentTitle = stringResource(R.string.accent_color)
+            row(
+                accentTitle,
+                "accent",
+                "color",
+                "colour",
+                "theme",
+                "spotify",
+                "apple music",
+                "tidal",
+                "soundcloud",
+                "youtube",
+                "palette",
+            ) {
+                SettingsRow(
+                    icon = Icons.Rounded.Palette,
+                    title = accentTitle,
+                    subtitle = stringResource(R.string.accent_color_subtitle),
+                )
+                AccentSwatches(
+                    selected = appAccent,
+                    onSelect = AppSettings::setAccent,
+                )
+            }
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy") {
                 SettingsRow(
@@ -2143,7 +2174,7 @@ fun SettingsScreen(
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                append("MyMusic $version  ")
+                append("Glass Music $version  ")
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
@@ -2403,6 +2434,81 @@ private fun AppFont.description(): String = stringResource(
         AppFont.LEGACY -> R.string.font_legacy_subtitle
     },
 )
+
+@Composable
+private fun AppAccent.localizedLabel(): String = stringResource(
+    when (this) {
+        AppAccent.MONOCHROME -> R.string.accent_monochrome
+        AppAccent.SPOTIFY -> R.string.accent_spotify
+        AppAccent.APPLE_MUSIC -> R.string.accent_apple_music
+        AppAccent.TIDAL -> R.string.accent_tidal
+        AppAccent.SOUNDCLOUD -> R.string.accent_soundcloud
+        AppAccent.YOUTUBE -> R.string.accent_youtube
+        AppAccent.SUNSET -> R.string.accent_sunset
+    },
+)
+
+/**
+ * A horizontally scrolling row of colour dots, one per [AppAccent]. The
+ * selected dot gets a soft halo so it reads without relying on colour alone.
+ */
+@Composable
+private fun AccentSwatches(
+    selected: AppAccent,
+    onSelect: (AppAccent) -> Unit,
+) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        AppAccent.entries.forEach { accent ->
+            val isSelected = accent == selected
+            Column(
+                modifier = Modifier
+                    .width(64.dp)
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(accent) },
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+                            else Color.Transparent,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (isSelected) 26.dp else 22.dp)
+                            .clip(CircleShape)
+                            .background(accent.swatchColor(dark = dark)),
+                    )
+                }
+                Text(
+                    text = accent.localizedLabel(),
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSelected) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(

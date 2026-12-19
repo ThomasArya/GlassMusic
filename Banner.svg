@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620" role="img" aria-label="MyMusic banner">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620" role="img" aria-label="Glass Music banner">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1600" y2="620" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#1C1814"/>
@@ -31,7 +31,7 @@
   </g>
   <rect x="120" y="118" width="64" height="4" rx="2" fill="#D9794E"/>
   <text x="120" y="196" fill="#D9794E" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="7">LISTEN TOGETHER</text>
-  <text x="116" y="350" fill="#F4EDE1" font-family="Georgia, 'DejaVu Serif', serif" font-size="142" font-weight="700" letter-spacing="-3">MyMusic</text>
+  <text x="116" y="350" fill="#F4EDE1" font-family="Georgia, 'DejaVu Serif', serif" font-size="112" font-weight="700" letter-spacing="-2">Glass Music</text>
   <text x="124" y="426" fill="#CFC3B4" font-family="Georgia, 'DejaVu Serif', serif" font-size="38" font-style="italic">Good music. Better with company.</text>
   <text x="124" y="520" fill="#8E8174" font-family="'DejaVu Sans', Arial, sans-serif" font-size="24" letter-spacing="1.5">YouTube Music client · local library · downloads · lyrics · Listen Together</text>
   <rect x="120" y="560" width="100" height="2" fill="#3A3028"/>

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-MyMusic ships often, so only the latest release gets security fixes. If you're on an older build, update from the [Releases](https://github.com/ThomasArya/MyMusic/releases) page before reporting.
+Glass Music ships often, so only the latest release gets security fixes. If you're on an older build, update from the [Releases](https://github.com/ThomasArya/MyMusic/releases) page before reporting.
 
 | Version | Supported |
 |---|---|
@@ -23,25 +23,25 @@ Please include:
 - steps to reproduce, or a proof of concept
 - anything you know about a fix
 
-MyMusic is maintained by volunteers. We aim to acknowledge a report within 7 days and to tell you whether we accept it within 14. Accepted issues are fixed in the next release where possible, and we'll agree a disclosure date with you. We credit reporters in the release notes unless you'd rather stay anonymous.
+Glass Music is maintained by volunteers. We aim to acknowledge a report within 7 days and to tell you whether we accept it within 14. Accepted issues are fixed in the next release where possible, and we'll agree a disclosure date with you. We credit reporters in the release notes unless you'd rather stay anonymous.
 
 ## Scope
 
 In scope:
 
-- The MyMusic apps in this repository: Android (phone, TV, Wear OS), the Android phone, TV and Wear OS apps
+- The Glass Music apps in this repository: Android (phone, TV, Wear OS), the Android phone, TV and Wear OS apps
 - The Listen Together server in `backend/`
-- How MyMusic stores and sends account data: Discord, Google and Drive sign-ins, SMB credentials, backups and party codes
+- How Glass Music stores and sends account data: Discord, Google and Drive sign-ins, SMB credentials, backups and party codes
 - The build and release pipeline in `.github/workflows`
 - Official release artifacts published on this repository's Releases page
 
 Out of scope:
 
-- Vulnerabilities in third-party services MyMusic talks to (YouTube, Deezer, Discord, Google and others). Report those to the service.
+- Vulnerabilities in third-party services Glass Music talks to (YouTube, Deezer, Discord, Google and others). Report those to the service.
 - Builds from forks, mirrors or app stores this project doesn't publish
 - Attacks that need a rooted or jailbroken device, or physical access to an unlocked one
 - Self-hosted copies of the Listen Together server that were changed or misconfigured
-- Outdated dependencies without a working exploit against MyMusic
+- Outdated dependencies without a working exploit against Glass Music
 - Denial of service by flooding the public server with traffic
 
 ## Safe harbor
